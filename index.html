@@ -2,259 +2,445 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Prompt Vault">
 <title>Prompt Vault</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-  :root {
-    --bg: #0e0e0f;
-    --surface: #161618;
-    --surface2: #1e1e21;
-    --border: #2a2a2e;
-    --border2: #383840;
-    --text: #f0efe8;
-    --muted: #6e6e7a;
-    --accent: #c8f264;
-    --accent-dim: #a8d44e;
-    --accent-bg: rgba(200,242,100,0.07);
-    --accent-border: rgba(200,242,100,0.2);
-    --red: #ff6b6b;
-    --blue: #6eb5ff;
-    --purple: #c084fc;
-    --orange: #ffb347;
-    --teal: #5efce8;
-    --pink: #ff8fa3;
-    --font-display: 'Syne', sans-serif;
-    --font-mono: 'DM Mono', monospace;
-    --radius: 10px;
-    --radius-sm: 6px;
-  }
+:root {
+  --bg: #0e0e0f;
+  --surface: #161618;
+  --surface2: #1e1e21;
+  --border: #2a2a2e;
+  --border2: #383840;
+  --text: #f0efe8;
+  --muted: #6e6e7a;
+  --accent: #c8f264;
+  --accent-dim: #a8d44e;
+  --accent-bg: rgba(200,242,100,0.08);
+  --accent-border: rgba(200,242,100,0.22);
+  --red: #ff6b6b;
+  --blue: #6eb5ff;
+  --orange: #ffb347;
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --header-h: 56px;
+  --tag-bar-h: 50px;
+}
 
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font-mono);
-    min-height: 100vh;
-    line-height: 1.6;
-  }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
 
-  /* HEADER */
-  header {
-    padding: 1.25rem 2rem;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    position: sticky;
-    top: 0;
-    background: rgba(14,14,15,0.92);
-    z-index: 100;
-    backdrop-filter: blur(12px);
-  }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  min-height: 100vh;
+  min-height: 100dvh;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
 
-  .logo { display: flex; align-items: baseline; gap: 10px; }
-  .logo h1 { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; }
-  .logo .badge { font-size: 0.62rem; background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-border); padding: 2px 8px; border-radius: 20px; letter-spacing: 0.08em; }
+/* ===================== HEADER ===================== */
+header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: calc(var(--header-h) + var(--safe-top));
+  padding-top: var(--safe-top);
+  background: rgba(14,14,15,0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  gap: 10px;
+}
 
-  .header-right { display: flex; align-items: center; gap: 10px; }
+.logo { display: flex; align-items: baseline; gap: 8px; flex-shrink: 0; }
+.logo h1 { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; letter-spacing: -0.02em; }
+.logo .badge { font-size: 0.58rem; background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-border); padding: 2px 7px; border-radius: 20px; letter-spacing: 0.08em; }
 
-  .sync-status {
-    display: flex; align-items: center; gap: 6px;
-    font-size: 0.72rem; color: var(--muted);
-    padding: 5px 10px; border-radius: 20px;
-    border: 1px solid var(--border);
-    cursor: pointer; transition: all 0.15s;
-  }
-  .sync-status:hover { border-color: var(--border2); color: var(--text); }
-  .sync-status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
-  .sync-status.connected .dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
-  .sync-status.syncing .dot { background: var(--orange); animation: blink 0.8s ease infinite; }
-  .sync-status.error .dot { background: var(--red); }
+.header-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 
-  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.sync-pill {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 0.68rem; color: var(--muted);
+  padding: 6px 10px; border-radius: 20px;
+  border: 1px solid var(--border); cursor: pointer;
+  white-space: nowrap; -webkit-user-select: none; user-select: none;
+}
+.sync-pill:active { opacity: 0.7; }
+.sync-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0; transition: background 0.3s; }
+.sync-pill.connected .dot { background: var(--accent); box-shadow: 0 0 5px var(--accent); }
+.sync-pill.syncing .dot { background: var(--orange); animation: blink 0.8s ease infinite; }
+.sync-pill.error .dot { background: var(--red); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
 
-  .count-badge { font-size: 0.72rem; color: var(--muted); }
+/* モバイルでは同期ステータスのテキストを隠す */
+@media (max-width: 480px) {
+  .sync-pill #syncLabel { display: none; }
+  .sync-pill { padding: 6px 8px; }
+  .logo .badge { display: none; }
+}
 
-  .btn-add {
-    display: flex; align-items: center; gap: 6px;
-    background: var(--accent); color: #0e0e0f;
-    border: none; border-radius: var(--radius-sm);
-    padding: 7px 14px;
-    font-family: var(--font-display); font-size: 0.8rem; font-weight: 600;
-    cursor: pointer; transition: all 0.15s;
-  }
-  .btn-add:hover { background: var(--accent-dim); transform: translateY(-1px); }
+.btn-add {
+  display: flex; align-items: center; gap: 5px;
+  background: var(--accent); color: #0e0e0f;
+  border: none; border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  font-family: var(--font-display); font-size: 0.8rem; font-weight: 700;
+  cursor: pointer; -webkit-user-select: none; user-select: none; white-space: nowrap;
+}
+.btn-add:active { opacity: 0.8; transform: scale(0.96); }
+@media (hover: hover) { .btn-add:hover { background: var(--accent-dim); } }
 
-  /* LAYOUT */
-  .container { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 65px); }
+/* ===================== TAG BAR ===================== */
+.tag-bar-wrap {
+  position: fixed;
+  top: calc(var(--header-h) + var(--safe-top));
+  left: 0; right: 0; z-index: 90;
+  height: var(--tag-bar-h);
+  background: rgba(14,14,15,0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  /* iOSで固定要素が消えるバグ対策 */
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+  will-change: transform;
+}
 
-  /* SIDEBAR */
-  aside {
-    padding: 1.25rem 1rem;
-    border-right: 1px solid var(--border);
-    position: sticky; top: 65px;
-    height: calc(100vh - 65px); overflow-y: auto;
-  }
+.tag-bar {
+  display: flex; align-items: center; gap: 6px;
+  padding: 0 max(1rem, env(safe-area-inset-left));
+  height: 100%;
+  overflow-x: auto; overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  /* iOSスクロール最適化 */
+  -webkit-scroll-snap-type: x proximity;
+  scroll-snap-type: x proximity;
+}
+.tag-bar::-webkit-scrollbar { display: none; }
 
-  .sidebar-label { font-size: 0.62rem; letter-spacing: 0.12em; color: var(--muted); font-family: var(--font-display); font-weight: 600; text-transform: uppercase; margin-bottom: 0.6rem; padding-left: 2px; }
-  .sidebar-section { margin-bottom: 1.75rem; }
+.tag-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 13px; border-radius: 20px;
+  font-size: 0.73rem; font-family: var(--font-mono);
+  border: 1px solid var(--border);
+  background: var(--surface); color: var(--muted);
+  cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  -webkit-user-select: none; user-select: none;
+  /* タッチターゲット確保 */
+  min-height: 36px;
+  scroll-snap-align: start;
+}
+.tag-chip:active { opacity: 0.7; transform: scale(0.95); }
+@media (hover: hover) { .tag-chip:hover { background: var(--surface2); color: var(--text); } }
+.tag-chip.active {
+  background: var(--accent-bg); color: var(--accent);
+  border-color: var(--accent-border);
+}
+.tag-chip .chip-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+.tag-chip .chip-count { font-size: 0.62rem; opacity: 0.65; }
 
-  .tag-list { display: flex; flex-direction: column; gap: 2px; }
-  .tag-item {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 5px 8px; border-radius: var(--radius-sm); cursor: pointer;
-    font-size: 0.78rem; color: var(--muted); border: 1px solid transparent;
-    transition: all 0.12s;
-  }
-  .tag-item:hover { background: var(--surface2); color: var(--text); }
-  .tag-item.active { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-border); }
-  .tag-item .tag-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-right: 7px; }
-  .tag-item .tag-name { flex: 1; }
-  .tag-item .tag-count { font-size: 0.65rem; color: var(--muted); }
+/* ===================== MAIN CONTENT ===================== */
+.page-offset {
+  /* header + tag-bar 分だけ上にパディング */
+  padding-top: calc(var(--header-h) + var(--tag-bar-h) + var(--safe-top));
+}
 
-  /* MAIN */
-  main { display: flex; flex-direction: column; }
+/* ===================== TOOLBAR (検索・ソート) ===================== */
+.toolbar {
+  padding: 0.75rem 1rem;
+  display: flex; gap: 8px; align-items: center;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  /* スクロール時に見えるよう sticky にする */
+  position: sticky;
+  top: calc(var(--header-h) + var(--tag-bar-h) + var(--safe-top));
+  z-index: 80;
+}
 
-  .toolbar {
-    padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
-    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
-  }
+.search-wrap { flex: 1; position: relative; min-width: 0; }
+.search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-size: 0.9rem; }
+.search-input {
+  width: 100%; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  color: var(--text); font-family: var(--font-mono);
+  font-size: 1rem; /* iOS zoom防止: 16px相当 */
+  padding: 10px 12px 10px 34px; outline: none;
+  transition: border-color 0.15s;
+  -webkit-appearance: none; appearance: none;
+}
+.search-input:focus { border-color: var(--accent); }
+.search-input::placeholder { color: var(--muted); font-size: 0.85rem; }
 
-  .search-wrap { flex: 1; min-width: 180px; position: relative; }
-  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 0.85rem; pointer-events: none; }
-  .search-input {
-    width: 100%; background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius-sm); color: var(--text); font-family: var(--font-mono);
-    font-size: 0.81rem; padding: 8px 10px 8px 32px; outline: none; transition: border-color 0.15s;
-  }
-  .search-input:focus { border-color: var(--accent); }
-  .search-input::placeholder { color: var(--muted); }
+.sort-select {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--muted);
+  font-family: var(--font-mono); font-size: 0.8rem;
+  padding: 10px 8px; outline: none; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+  flex-shrink: 0;
+}
 
-  .sort-select {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius-sm); color: var(--muted);
-    font-family: var(--font-mono); font-size: 0.76rem; padding: 8px 10px; outline: none; cursor: pointer;
-  }
+/* ===================== GRID ===================== */
+.grid {
+  padding: 1rem;
+  display: grid;
+  grid-template-columns: 1fr; /* モバイルは1列 */
+  gap: 10px;
+  align-content: start;
+  padding-bottom: calc(5rem + var(--safe-bottom));
+}
 
-  /* GRID */
-  .grid { padding: 1.25rem 1.5rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-content: start; flex: 1; }
+/* タブレット: 2列 */
+@media (min-width: 600px) {
+  .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 1.25rem; }
+}
+/* PC: 3列 */
+@media (min-width: 1024px) {
+  .grid { grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 1.5rem; }
+}
+/* 大画面: 4列 */
+@media (min-width: 1400px) {
+  .grid { grid-template-columns: repeat(4, 1fr); }
+}
 
-  /* CARD */
-  .card {
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 1rem 1.1rem;
-    display: flex; flex-direction: column; gap: 9px;
-    transition: border-color 0.15s, transform 0.15s;
-    animation: fadeIn 0.2s ease;
-  }
-  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+/* ===================== CARD ===================== */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.1rem;
+  display: flex; flex-direction: column; gap: 10px;
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from{opacity:0;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
+
+/* PCのみホバーエフェクト */
+@media (hover: hover) {
+  .card { transition: border-color 0.15s, transform 0.15s; }
   .card:hover { border-color: var(--border2); transform: translateY(-2px); }
-
-  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-  .card-title { font-family: var(--font-display); font-size: 0.88rem; font-weight: 600; color: var(--text); flex: 1; line-height: 1.3; }
-
-  .card-menu { display: flex; gap: 3px; opacity: 0; transition: opacity 0.15s; flex-shrink: 0; }
+  .card-menu { opacity: 0; transition: opacity 0.15s; }
   .card:hover .card-menu { opacity: 1; }
+}
+/* タッチデバイスはメニュー常時表示 */
+@media (hover: none) {
+  .card-menu { opacity: 1; }
+}
 
-  .icon-btn {
-    background: var(--surface2); border: 1px solid var(--border); border-radius: 5px;
-    color: var(--muted); cursor: pointer; padding: 3px 7px; font-size: 0.72rem;
-    transition: all 0.12s; display: flex; align-items: center;
-  }
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.card-title { font-family: var(--font-display); font-size: 0.9rem; font-weight: 600; color: var(--text); flex: 1; line-height: 1.3; }
+.card-menu { display: flex; gap: 4px; flex-shrink: 0; }
+
+.icon-btn {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--muted); cursor: pointer;
+  font-size: 0.8rem;
+  display: flex; align-items: center; justify-content: center;
+  /* タッチターゲット: 最低44px */
+  min-width: 40px; min-height: 40px;
+}
+.icon-btn:active { transform: scale(0.88); opacity: 0.8; }
+@media (hover: hover) {
   .icon-btn:hover { background: var(--border); color: var(--text); }
   .icon-btn.copy-btn:hover { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-border); }
   .icon-btn.del-btn:hover { background: rgba(255,107,107,0.1); color: var(--red); border-color: rgba(255,107,107,0.3); }
+}
 
-  .card-body { font-size: 0.76rem; color: var(--muted); line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; word-break: break-word; }
-  .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .card-tags { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
-  .tag-pill { font-size: 0.63rem; padding: 2px 7px; border-radius: 20px; border: 1px solid; cursor: pointer; transition: opacity 0.12s; }
-  .tag-pill:hover { opacity: 0.7; }
-  .card-date { font-size: 0.63rem; color: var(--muted); flex-shrink: 0; }
+.card-body {
+  font-size: 0.77rem; color: var(--muted); line-height: 1.65;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden; white-space: pre-wrap; word-break: break-word;
+}
 
-  /* TOAST */
-  .toast {
-    position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(10px);
-    font-family: var(--font-display); font-size: 0.8rem; font-weight: 600;
-    padding: 9px 18px; border-radius: 30px; opacity: 0;
-    transition: all 0.25s ease; pointer-events: none; z-index: 999;
-  }
-  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-  .toast.success { background: var(--accent); color: #0e0e0f; }
-  .toast.fail { background: var(--red); color: #fff; }
+.card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.card-tags { display: flex; gap: 5px; flex-wrap: wrap; flex: 1; }
+.tag-pill {
+  font-size: 0.65rem; padding: 3px 9px; border-radius: 20px;
+  border: 1px solid; cursor: pointer;
+  -webkit-user-select: none; user-select: none;
+  /* タッチしやすいよう最低高さ確保 */
+  min-height: 26px; display: inline-flex; align-items: center;
+}
+.tag-pill:active { opacity: 0.6; }
+.card-date { font-size: 0.63rem; color: var(--muted); flex-shrink: 0; }
 
-  /* EMPTY */
-  .empty { grid-column: 1/-1; text-align: center; padding: 4rem 2rem; color: var(--muted); }
-  .empty-icon { font-size: 2rem; margin-bottom: 1rem; }
+/* ===================== FAB (モバイル追加ボタン) ===================== */
+.fab {
+  display: none;
+  position: fixed;
+  bottom: calc(1.5rem + var(--safe-bottom));
+  right: 1.25rem;
+  z-index: 150;
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: var(--accent); color: #0e0e0f;
+  border: none; font-size: 1.5rem; font-weight: 300;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(200,242,100,0.35);
+  align-items: center; justify-content: center;
+}
+.fab:active { transform: scale(0.9); }
+@media (max-width: 599px) {
+  .fab { display: flex; }
+  /* モバイルではヘッダーの追加ボタンを隠す */
+  .btn-add { display: none; }
+}
 
-  /* MODAL */
-  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
-  .modal-overlay.open { display: flex; }
+/* ===================== EMPTY ===================== */
+.empty { grid-column: 1/-1; text-align: center; padding: 4rem 2rem; color: var(--muted); }
+.empty-icon { font-size: 2rem; margin-bottom: 1rem; }
+.empty p { font-size: 0.82rem; }
 
-  .modal {
-    background: var(--surface); border: 1px solid var(--border2); border-radius: 14px;
-    padding: 1.5rem; width: 100%; max-width: 520px; margin: 1rem;
-    display: flex; flex-direction: column; gap: 1rem;
-    animation: slideUp 0.2s ease;
-  }
-  @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+/* ===================== TOAST ===================== */
+.toast {
+  position: fixed;
+  bottom: calc(5rem + var(--safe-bottom));
+  left: 50%; transform: translateX(-50%) translateY(12px);
+  font-family: var(--font-display); font-size: 0.8rem; font-weight: 600;
+  padding: 10px 20px; border-radius: 30px;
+  opacity: 0; transition: all 0.25s ease;
+  pointer-events: none; z-index: 999; white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.success { background: var(--accent); color: #0e0e0f; }
+.toast.fail { background: var(--red); color: #fff; }
 
-  .modal h2 { font-family: var(--font-display); font-size: 1rem; font-weight: 600; }
+/* ===================== MODAL ===================== */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.78); z-index: 200;
+  align-items: flex-end; justify-content: center;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.modal-overlay.open { display: flex; }
 
-  .form-group { display: flex; flex-direction: column; gap: 5px; }
-  .form-label { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.06em; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; }
-  .form-input, .form-textarea {
-    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
-    color: var(--text); font-family: var(--font-mono); font-size: 0.81rem;
-    padding: 9px 11px; outline: none; transition: border-color 0.15s; width: 100%; resize: vertical;
-  }
-  .form-input:focus, .form-textarea:focus { border-color: var(--accent); }
-  .form-textarea { min-height: 110px; }
-  .form-actions { display: flex; gap: 8px; justify-content: flex-end; padding-top: 2px; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding: 1.25rem;
+  padding-bottom: calc(1.25rem + var(--safe-bottom));
+  width: 100%;
+  display: flex; flex-direction: column; gap: 1rem;
+  animation: slideUp 0.3s cubic-bezier(0.32,0.72,0,1);
+  max-height: 92dvh; overflow-y: auto;
+  /* iOSキーボード対応 */
+  -webkit-overflow-scrolling: touch;
+}
+@keyframes slideUp { from{opacity:0;transform:translateY(40px)} to{opacity:1;transform:translateY(0)} }
 
-  .btn-cancel { background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--muted); font-family: var(--font-display); font-size: 0.8rem; font-weight: 600; padding: 7px 14px; cursor: pointer; transition: all 0.12s; }
-  .btn-cancel:hover { border-color: var(--border2); color: var(--text); }
-  .btn-save { background: var(--accent); color: #0e0e0f; border: none; border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 0.8rem; font-weight: 700; padding: 7px 18px; cursor: pointer; transition: all 0.12s; }
-  .btn-save:hover { background: var(--accent-dim); }
+/* タブレット・PC: 中央モーダル */
+@media (min-width: 640px) {
+  .modal-overlay { align-items: center; }
+  .modal { border-radius: var(--radius); max-width: 520px; padding-bottom: 1.25rem; }
+  .modal-handle { display: none; }
+}
 
-  /* SETUP PANEL */
-  .setup-panel {
-    background: var(--surface); border: 1px solid var(--accent-border);
-    border-radius: var(--radius); padding: 1.5rem 1.75rem;
-    max-width: 600px; margin: 2rem auto; width: calc(100% - 3rem);
-  }
-  .setup-panel h2 { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--accent); }
-  .setup-panel p { font-size: 0.8rem; color: var(--muted); line-height: 1.7; margin-bottom: 1.25rem; }
-  .steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 1.5rem; }
-  .step { display: flex; gap: 12px; align-items: flex-start; }
-  .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-bg); border: 1px solid var(--accent-border); color: var(--accent); font-size: 0.7rem; font-weight: 700; font-family: var(--font-display); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
-  .step-text { font-size: 0.79rem; color: var(--muted); line-height: 1.6; flex: 1; }
-  .step-text a { color: var(--blue); text-decoration: none; border-bottom: 1px solid rgba(110,181,255,0.3); }
-  .step-text a:hover { border-color: var(--blue); }
-  .step-text code { background: var(--surface2); color: var(--orange); font-size: 0.75rem; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--border); }
-  .token-row { display: flex; gap: 8px; }
-  .token-input { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: var(--font-mono); font-size: 0.8rem; padding: 9px 11px; outline: none; transition: border-color 0.15s; }
-  .token-input:focus { border-color: var(--accent); }
-  .token-input::placeholder { color: var(--muted); }
-  .btn-connect { background: var(--accent); color: #0e0e0f; border: none; border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 0.8rem; font-weight: 700; padding: 9px 18px; cursor: pointer; transition: all 0.12s; white-space: nowrap; }
-  .btn-connect:hover { background: var(--accent-dim); }
-  .setup-note { font-size: 0.7rem; color: var(--muted); margin-top: 0.75rem; line-height: 1.6; }
-  .btn-skip { background: transparent; border: none; color: var(--muted); font-size: 0.75rem; font-family: var(--font-mono); cursor: pointer; text-decoration: underline; margin-top: 0.5rem; }
-  .btn-skip:hover { color: var(--text); }
+.modal-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 2px; margin: 0 auto -4px; }
+.modal h2 { font-family: var(--font-display); font-size: 1rem; font-weight: 600; }
 
-  mark { background: rgba(200,242,100,0.2); color: var(--accent); border-radius: 2px; padding: 0 1px; }
-  ::-webkit-scrollbar { width: 5px; }
-  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.06em; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; }
+.form-input, .form-textarea {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 1rem; /* iOS zoom防止 */
+  padding: 12px; outline: none; transition: border-color 0.15s;
+  width: 100%; resize: vertical;
+  -webkit-appearance: none; appearance: none;
+}
+.form-input:focus, .form-textarea:focus { border-color: var(--accent); }
+.form-textarea { min-height: 130px; }
+.form-actions { display: flex; gap: 8px; padding-top: 4px; }
 
-  @media (max-width: 680px) {
-    header { padding: 1rem; }
-    .container { grid-template-columns: 1fr; }
-    aside { display: none; }
-    .grid { padding: 1rem; grid-template-columns: 1fr; }
-  }
+.btn-cancel {
+  background: transparent; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--muted);
+  font-family: var(--font-display); font-size: 0.82rem; font-weight: 600;
+  padding: 13px 16px; cursor: pointer; flex-shrink: 0;
+}
+.btn-cancel:active { opacity: 0.7; }
+.btn-save {
+  background: var(--accent); color: #0e0e0f; border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display); font-size: 0.82rem; font-weight: 700;
+  padding: 13px 20px; cursor: pointer; flex: 1;
+}
+.btn-save:active { transform: scale(0.97); }
+
+/* ===================== SETUP ===================== */
+#setupArea {
+  min-height: 100dvh; display: flex; align-items: center; justify-content: center;
+  padding: 1.5rem;
+  padding-top: calc(var(--header-h) + var(--safe-top) + 1.5rem);
+}
+
+.setup-card {
+  background: var(--surface); border: 1px solid var(--accent-border);
+  border-radius: var(--radius); padding: 1.75rem 1.5rem;
+  width: 100%; max-width: 560px;
+}
+.setup-card h2 { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; color: var(--accent); margin-bottom: 0.5rem; }
+.setup-card > p { font-size: 0.79rem; color: var(--muted); line-height: 1.7; margin-bottom: 1.5rem; }
+
+.steps { display: flex; flex-direction: column; gap: 14px; margin-bottom: 1.5rem; }
+.step { display: flex; gap: 12px; align-items: flex-start; }
+.step-num {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent-bg); border: 1px solid var(--accent-border);
+  color: var(--accent); font-size: 0.68rem; font-weight: 700;
+  font-family: var(--font-display); display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; margin-top: 2px;
+}
+.step-text { font-size: 0.79rem; color: var(--muted); line-height: 1.65; flex: 1; }
+.step-text a { color: var(--blue); text-decoration: none; border-bottom: 1px solid rgba(110,181,255,0.3); }
+.step-text code { background: var(--surface2); color: var(--orange); font-size: 0.74rem; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--border); }
+
+.token-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.token-input {
+  flex: 1; min-width: 200px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); color: var(--text);
+  font-family: var(--font-mono); font-size: 1rem; padding: 12px;
+  outline: none; transition: border-color 0.15s;
+  -webkit-appearance: none; appearance: none;
+}
+.token-input:focus { border-color: var(--accent); }
+.token-input::placeholder { color: var(--muted); font-size: 0.8rem; }
+.btn-connect {
+  background: var(--accent); color: #0e0e0f; border: none;
+  border-radius: var(--radius-sm); font-family: var(--font-display);
+  font-size: 0.8rem; font-weight: 700; padding: 12px 20px;
+  cursor: pointer; white-space: nowrap;
+}
+.btn-connect:active { transform: scale(0.97); }
+.setup-note { font-size: 0.69rem; color: var(--muted); margin-top: 0.75rem; line-height: 1.6; }
+.btn-skip { background: transparent; border: none; color: var(--muted); font-size: 0.74rem; font-family: var(--font-mono); cursor: pointer; text-decoration: underline; margin-top: 0.75rem; display: block; }
+
+/* ===================== PC: 検索バーを広く ===================== */
+@media (min-width: 768px) {
+  :root { --header-h: 60px; --tag-bar-h: 52px; }
+  header { padding-left: 1.5rem; padding-right: 1.5rem; }
+  .tag-bar { padding: 0 1.5rem; gap: 8px; }
+  .toolbar { padding: 1rem 1.5rem; }
+  .grid { padding: 1.25rem 1.5rem; }
+}
+
+mark { background: rgba(200,242,100,0.2); color: var(--accent); border-radius: 2px; padding: 0 1px; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
 </style>
 </head>
 <body>
@@ -265,88 +451,73 @@
     <span class="badge">GIST SYNC</span>
   </div>
   <div class="header-right">
-    <div class="sync-status" id="syncStatus" onclick="showSyncSettings()" title="同期設定">
+    <div class="sync-pill" id="syncPill" onclick="showSyncSettings()">
       <span class="dot"></span>
       <span id="syncLabel">未接続</span>
     </div>
-    <span class="count-badge" id="countBadge">— prompts</span>
     <button class="btn-add" onclick="openModal()">＋ 追加</button>
   </div>
 </header>
 
-<div id="appArea">
-  <div class="container">
-    <aside>
-      <div class="sidebar-section">
-        <div class="sidebar-label">フィルター</div>
-        <div class="tag-list" id="tagList"></div>
-      </div>
-    </aside>
-    <main>
-      <div class="toolbar">
-        <div class="search-wrap">
-          <span class="search-icon">⌕</span>
-          <input class="search-input" type="text" id="searchInput" placeholder="キーワードで検索... (⌘K)" oninput="renderCards()">
-        </div>
-        <select class="sort-select" id="sortSelect" onchange="renderCards()">
-          <option value="newest">新しい順</option>
-          <option value="oldest">古い順</option>
-          <option value="az">名前順</option>
-        </select>
-      </div>
-      <div class="grid" id="grid"></div>
-    </main>
-  </div>
+<div class="tag-bar-wrap" id="tagBarWrap">
+  <div class="tag-bar" id="tagBar"></div>
 </div>
 
-<!-- SETUP PANEL -->
-<div id="setupArea" style="display:none">
-  <div class="setup-panel">
-    <h2>🔧 GitHub Gist と接続する</h2>
-    <p>一度設定するだけで、どの端末からでもプロンプトを同期できます。<br>GitHubの知識は不要です。下の手順に沿って進めてください。</p>
+<div class="page-offset" id="appArea">
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" type="search" id="searchInput" placeholder="検索..." oninput="renderCards()" autocomplete="off" autocorrect="off" spellcheck="false">
+    </div>
+    <select class="sort-select" id="sortSelect" onchange="renderCards()">
+      <option value="newest">新しい順</option>
+      <option value="oldest">古い順</option>
+      <option value="az">名前順</option>
+    </select>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
 
+<div id="setupArea" style="display:none">
+  <div class="setup-card">
+    <h2>🔧 GitHub Gist と接続する</h2>
+    <p>一度設定するだけで、iPhone・iPad・PCすべてで同じプロンプトを使えます。<br>GitHubの知識は不要です。</p>
     <div class="steps">
       <div class="step">
         <div class="step-num">1</div>
-        <div class="step-text">
-          <a href="https://github.com/signup" target="_blank">github.com/signup</a> から無料アカウントを作成する（すでにある場合はスキップ）
-        </div>
+        <div class="step-text"><a href="https://github.com/signup" target="_blank">github.com/signup</a> から無料アカウントを作成（すでにある場合はスキップ）</div>
       </div>
       <div class="step">
         <div class="step-num">2</div>
         <div class="step-text">
-          <a href="https://github.com/settings/tokens/new" target="_blank">こちらのページ</a>を開く。<br>
-          ・「Note」欄に <code>prompt-vault</code> と入力<br>
+          <a href="https://github.com/settings/tokens/new" target="_blank">こちら</a>を開いてトークンを発行：<br>
+          ・「Note」に <code>prompt-vault</code> と入力<br>
           ・「Expiration」を <code>No expiration</code> に変更<br>
           ・「Select scopes」で <code>gist</code> にチェック<br>
-          ・一番下の「Generate token」をクリック
+          ・「Generate token」をクリック
         </div>
       </div>
       <div class="step">
         <div class="step-num">3</div>
-        <div class="step-text">
-          表示されたトークン（<code>ghp_</code> で始まる文字列）をコピーして下に貼り付ける
-        </div>
+        <div class="step-text">表示された <code>ghp_</code> で始まるトークンをコピーして下に貼り付ける</div>
       </div>
     </div>
-
     <div class="token-row">
-      <input class="token-input" type="password" id="tokenInput" placeholder="ghp_xxxxxxxxxxxxxxxx を貼り付け" />
+      <input class="token-input" type="password" id="tokenInput" placeholder="ghp_xxxxxxxxxxxxxxxx" />
       <button class="btn-connect" onclick="connectGist()">接続する</button>
     </div>
-    <div class="setup-note">⚠️ トークンはこのブラウザだけに保存されます。GitHubには「gist」の権限のみ付与してください。</div>
-    <br>
+    <div class="setup-note">⚠️ トークンはこのブラウザのみに保存。gist権限のみ付与してください。</div>
     <button class="btn-skip" onclick="skipSetup()">今はローカル保存で使う（後で設定できます）</button>
   </div>
 </div>
 
-<!-- MODAL (追加・編集) -->
 <div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
   <div class="modal">
+    <div class="modal-handle"></div>
     <h2 id="modalTitle">プロンプトを追加</h2>
     <div class="form-group">
       <label class="form-label">タイトル</label>
-      <input class="form-input" id="fTitle" placeholder="例：ブログ記事の導入文を書く" />
+      <input class="form-input" id="fTitle" placeholder="例：ブログ記事の導入文を書く" autocomplete="off" />
     </div>
     <div class="form-group">
       <label class="form-label">プロンプト本文</label>
@@ -354,118 +525,94 @@
     </div>
     <div class="form-group">
       <label class="form-label">タグ（カンマ区切り）</label>
-      <input class="form-input" id="fTags" placeholder="例：ライティング, SEO, マーケ" />
+      <input class="form-input" id="fTags" placeholder="例：ライティング, SEO, マーケ" autocomplete="off" />
     </div>
     <div class="form-actions">
       <button class="btn-cancel" onclick="closeModal()">キャンセル</button>
-      <button class="btn-save" onclick="savePrompt()">保存</button>
+      <button class="btn-save" onclick="savePrompt()">保存する</button>
     </div>
   </div>
 </div>
 
-<!-- TOAST -->
 <div class="toast" id="toast"></div>
 
+<!-- FAB: モバイル用追加ボタン -->
+<button class="fab" onclick="openModal()" aria-label="プロンプトを追加">＋</button>
+
 <script>
-// ===== CONFIG =====
 const GIST_FILENAME = 'prompt-vault-data.json';
-
-// ===== STATE =====
-let prompts = [];
-let activeTag = 'all';
-let editId = null;
-let gistToken = localStorage.getItem('pv_token') || '';
-let gistId = localStorage.getItem('pv_gist_id') || '';
-let isSyncing = false;
-
 const TAG_COLORS = [
   { bg:'rgba(110,181,255,0.12)', border:'rgba(110,181,255,0.3)', text:'#6eb5ff' },
   { bg:'rgba(94,252,232,0.12)', border:'rgba(94,252,232,0.3)', text:'#5efce8' },
   { bg:'rgba(192,132,252,0.12)', border:'rgba(192,132,252,0.3)', text:'#c084fc' },
   { bg:'rgba(255,179,71,0.12)', border:'rgba(255,179,71,0.3)', text:'#ffb347' },
   { bg:'rgba(255,143,163,0.12)', border:'rgba(255,143,163,0.3)', text:'#ff8fa3' },
-  { bg:'rgba(200,242,100,0.12)', border:'rgba(200,242,100,0.2)', text:'#c8f264' },
+  { bg:'rgba(200,242,100,0.12)', border:'rgba(200,242,100,0.22)', text:'#c8f264' },
 ];
 const tagColorMap = {};
 let colorIdx = 0;
-
-function getTagColor(tag) {
-  if (!tagColorMap[tag]) { tagColorMap[tag] = TAG_COLORS[colorIdx++ % TAG_COLORS.length]; }
-  return tagColorMap[tag];
+function getTagColor(t) {
+  if (!tagColorMap[t]) tagColorMap[t] = TAG_COLORS[colorIdx++ % TAG_COLORS.length];
+  return tagColorMap[t];
 }
 
-// ===== INIT =====
+let prompts = [];
+let activeTag = 'all';
+let editId = null;
+let gistToken = localStorage.getItem('pv_token') || '';
+let gistId = localStorage.getItem('pv_gist_id') || '';
+
 async function init() {
-  if (gistToken) {
-    showApp();
-    await loadFromGist();
-  } else {
+  if (gistToken) { showApp(); await loadFromGist(); }
+  else {
     const local = localStorage.getItem('pv_local');
-    if (local) {
-      prompts = JSON.parse(local);
-      showApp();
-      renderAll();
-    } else {
-      showSetup();
-    }
+    if (local) { prompts = JSON.parse(local); showApp(); renderAll(); }
+    else showSetup();
   }
 }
 
 function showApp() {
   document.getElementById('appArea').style.display = '';
   document.getElementById('setupArea').style.display = 'none';
+  document.getElementById('tagBarWrap').style.display = '';
 }
-
 function showSetup() {
   document.getElementById('appArea').style.display = 'none';
-  document.getElementById('setupArea').style.display = '';
+  document.getElementById('setupArea').style.display = 'flex';
+  document.getElementById('tagBarWrap').style.display = 'none';
+}
+
+function setSyncStatus(state) {
+  const el = document.getElementById('syncPill');
+  el.className = 'sync-pill ' + state;
+  const map = { connected:'同期済み', syncing:'同期中...', error:'エラー', none:'ローカル保存' };
+  document.getElementById('syncLabel').textContent = map[state] || '未接続';
 }
 
 function showSyncSettings() {
-  if (!gistToken) { showSetup(); } else {
-    if (confirm('GitHub Gist の接続を解除してローカル保存に切り替えますか？')) {
-      localStorage.removeItem('pv_token');
-      localStorage.removeItem('pv_gist_id');
-      gistToken = ''; gistId = '';
-      setSyncStatus('none');
-      showToast('接続を解除しました', 'fail');
-    }
+  if (!gistToken) { showSetup(); return; }
+  if (confirm('GitHub Gist の接続を解除しますか？')) {
+    localStorage.removeItem('pv_token'); localStorage.removeItem('pv_gist_id');
+    gistToken = ''; gistId = ''; setSyncStatus('none');
+    showToast('接続を解除しました', 'fail');
   }
 }
 
-function skipSetup() {
-  loadSamples();
-  showApp();
-  renderAll();
-}
-
-// ===== SYNC STATUS =====
-function setSyncStatus(state, label) {
-  const el = document.getElementById('syncStatus');
-  const lbl = document.getElementById('syncLabel');
-  el.className = 'sync-status ' + state;
-  const labels = { connected:'同期済み', syncing:'同期中...', error:'同期エラー', none:'ローカル保存' };
-  lbl.textContent = label || labels[state] || '未接続';
-}
-
-// ===== GIST API =====
 async function gistFetch(method, path, body) {
   const res = await fetch('https://api.github.com' + path, {
     method,
     headers: { 'Authorization': 'token ' + gistToken, 'Content-Type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined
   });
-  if (!res.ok) throw new Error('GitHub API error: ' + res.status);
+  if (!res.ok) throw new Error('GitHub API ' + res.status);
   return res.json();
 }
 
 async function connectGist() {
   const token = document.getElementById('tokenInput').value.trim();
   if (!token) { alert('トークンを入力してください'); return; }
-  gistToken = token;
-  localStorage.setItem('pv_token', token);
-  showApp();
-  await loadFromGist();
+  gistToken = token; localStorage.setItem('pv_token', token);
+  showApp(); await loadFromGist();
 }
 
 async function loadFromGist() {
@@ -473,107 +620,80 @@ async function loadFromGist() {
   try {
     const gists = await gistFetch('GET', '/gists');
     const found = gists.find(g => g.files && g.files[GIST_FILENAME]);
-
     if (found) {
-      gistId = found.id;
-      localStorage.setItem('pv_gist_id', gistId);
+      gistId = found.id; localStorage.setItem('pv_gist_id', gistId);
       const detail = await gistFetch('GET', '/gists/' + gistId);
-      const content = detail.files[GIST_FILENAME].content;
-      prompts = JSON.parse(content);
+      prompts = JSON.parse(detail.files[GIST_FILENAME].content);
     } else {
-      // 新規Gistを作成
       loadSamples();
       const created = await gistFetch('POST', '/gists', {
-        description: 'Prompt Vault データ',
-        public: false,
+        description: 'Prompt Vault データ', public: false,
         files: { [GIST_FILENAME]: { content: JSON.stringify(prompts) } }
       });
-      gistId = created.id;
-      localStorage.setItem('pv_gist_id', gistId);
+      gistId = created.id; localStorage.setItem('pv_gist_id', gistId);
     }
-
-    setSyncStatus('connected');
-    renderAll();
+    setSyncStatus('connected'); renderAll();
     showToast('Gistと接続しました ✓', 'success');
   } catch(e) {
-    setSyncStatus('error', 'エラー');
-    showToast('接続失敗：トークンを確認してください', 'fail');
-    console.error(e);
+    setSyncStatus('error'); showToast('接続失敗。トークンを確認してください', 'fail');
   }
 }
 
 async function saveToGist() {
-  if (!gistToken || !gistId) {
-    localStorage.setItem('pv_local', JSON.stringify(prompts));
-    return;
-  }
+  if (!gistToken || !gistId) { localStorage.setItem('pv_local', JSON.stringify(prompts)); return; }
   setSyncStatus('syncing');
   try {
-    await gistFetch('PATCH', '/gists/' + gistId, {
-      files: { [GIST_FILENAME]: { content: JSON.stringify(prompts) } }
-    });
+    await gistFetch('PATCH', '/gists/' + gistId, { files: { [GIST_FILENAME]: { content: JSON.stringify(prompts) } } });
     setSyncStatus('connected');
-  } catch(e) {
-    setSyncStatus('error', '保存失敗');
-    showToast('保存に失敗しました', 'fail');
-  }
-}
-
-// ===== LOCAL FALLBACK =====
-function saveLocal() {
-  localStorage.setItem('pv_local', JSON.stringify(prompts));
+  } catch(e) { setSyncStatus('error'); showToast('保存に失敗しました', 'fail'); }
 }
 
 async function persistSave() {
-  if (gistToken) { await saveToGist(); } else { saveLocal(); }
+  if (gistToken) await saveToGist();
+  else localStorage.setItem('pv_local', JSON.stringify(prompts));
 }
 
-// ===== RENDER =====
-function renderAll() { renderSidebar(); renderCards(); }
+function skipSetup() { loadSamples(); showApp(); renderAll(); }
 
-function renderSidebar() {
+function renderAll() { renderTagBar(); renderCards(); }
+
+function renderTagBar() {
   const tagMap = {};
   prompts.forEach(p => p.tags.forEach(t => { tagMap[t] = (tagMap[t]||0)+1; }));
-  let html = `<div class="tag-item ${activeTag==='all'?'active':''}" onclick="filterTag('all')">
-    <span class="tag-dot" style="background:#6e6e7a"></span>
-    <span class="tag-name">すべて</span>
-    <span class="tag-count">${prompts.length}</span>
-  </div>`;
+  let html = `<div class="tag-chip ${activeTag==='all'?'active':''}" onclick="filterTag('all')">
+    <span class="chip-dot" style="background:#6e6e7a"></span>すべて
+    <span class="chip-count">${prompts.length}</span></div>`;
   Object.entries(tagMap).sort().forEach(([tag, count]) => {
     const c = getTagColor(tag);
-    html += `<div class="tag-item ${activeTag===tag?'active':''}" onclick="filterTag('${escAttr(tag)}')">
-      <span class="tag-dot" style="background:${c.text}"></span>
-      <span class="tag-name">${escHtml(tag)}</span>
-      <span class="tag-count">${count}</span>
-    </div>`;
+    html += `<div class="tag-chip ${activeTag===tag?'active':''}" onclick="filterTag('${escAttr(tag)}')">
+      <span class="chip-dot" style="background:${c.text}"></span>${escHtml(tag)}
+      <span class="chip-count">${count}</span></div>`;
   });
-  document.getElementById('tagList').innerHTML = html;
-  document.getElementById('countBadge').textContent = prompts.length + ' prompts';
+  document.getElementById('tagBar').innerHTML = html;
 }
 
 function renderCards() {
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
   const sort = document.getElementById('sortSelect').value;
   let list = prompts.filter(p => {
-    const matchTag = activeTag==='all' || p.tags.includes(activeTag);
-    const matchQ = !q || p.title.toLowerCase().includes(q) || p.body.toLowerCase().includes(q) || p.tags.some(t=>t.toLowerCase().includes(q));
+    const matchTag = activeTag === 'all' || p.tags.includes(activeTag);
+    const matchQ = !q || p.title.toLowerCase().includes(q) || p.body.toLowerCase().includes(q) || p.tags.some(t => t.toLowerCase().includes(q));
     return matchTag && matchQ;
   });
-  if (sort==='newest') list.sort((a,b)=>b.created-a.created);
-  else if (sort==='oldest') list.sort((a,b)=>a.created-b.created);
-  else list.sort((a,b)=>a.title.localeCompare(b.title,'ja'));
+  if (sort === 'newest') list.sort((a,b) => b.created - a.created);
+  else if (sort === 'oldest') list.sort((a,b) => a.created - b.created);
+  else list.sort((a,b) => a.title.localeCompare(b.title, 'ja'));
 
   if (!list.length) {
     document.getElementById('grid').innerHTML = `<div class="empty"><div class="empty-icon">◌</div><p>プロンプトが見つかりません</p></div>`;
     return;
   }
-
   document.getElementById('grid').innerHTML = list.map(p => {
     const pills = p.tags.map(t => {
       const c = getTagColor(t);
       return `<span class="tag-pill" style="background:${c.bg};border-color:${c.border};color:${c.text}" onclick="filterTag('${escAttr(t)}')">${escHtml(t)}</span>`;
     }).join('');
-    const date = new Date(p.created).toLocaleDateString('ja-JP',{month:'short',day:'numeric'});
+    const date = new Date(p.created).toLocaleDateString('ja-JP', {month:'short', day:'numeric'});
     return `<div class="card">
       <div class="card-top">
         <div class="card-title">${highlight(p.title, q)}</div>
@@ -592,24 +712,28 @@ function renderCards() {
   }).join('');
 }
 
-// ===== ACTIONS =====
-function filterTag(tag) { activeTag = tag; renderAll(); }
+function filterTag(tag) {
+  activeTag = tag; renderAll();
+  setTimeout(() => {
+    const active = document.querySelector('.tag-chip.active');
+    if (active) active.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }, 50);
+}
 
 function copyPrompt(id) {
-  const p = prompts.find(x=>x.id===id);
+  const p = prompts.find(x => x.id === id);
   if (!p) return;
   navigator.clipboard.writeText(p.body).then(() => showToast('コピーしました！', 'success'));
 }
 
 function deletePrompt(id) {
   if (!confirm('このプロンプトを削除しますか？')) return;
-  prompts = prompts.filter(p=>p.id!==id);
-  persistSave();
-  renderAll();
+  prompts = prompts.filter(p => p.id !== id);
+  persistSave(); renderAll();
 }
 
 function editPrompt(id) {
-  const p = prompts.find(x=>x.id===id);
+  const p = prompts.find(x => x.id === id);
   if (!p) return;
   editId = id;
   document.getElementById('modalTitle').textContent = 'プロンプトを編集';
@@ -626,50 +750,41 @@ function openModal() {
   document.getElementById('fBody').value = '';
   document.getElementById('fTags').value = '';
   document.getElementById('modalOverlay').classList.add('open');
-  setTimeout(()=>document.getElementById('fTitle').focus(), 50);
+  setTimeout(() => document.getElementById('fTitle').focus(), 100);
 }
 
 function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
-function closeModalOutside(e) { if (e.target===document.getElementById('modalOverlay')) closeModal(); }
+function closeModalOutside(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
 
 async function savePrompt() {
   const title = document.getElementById('fTitle').value.trim();
-  const body = document.getElementById('fBody').value.trim();
-  const tags = document.getElementById('fTags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  const body  = document.getElementById('fBody').value.trim();
+  const tags  = document.getElementById('fTags').value.split(',').map(t => t.trim()).filter(Boolean);
   if (!title || !body) { alert('タイトルと本文を入力してください'); return; }
-
   if (editId) {
-    const idx = prompts.findIndex(p=>p.id===editId);
-    if (idx!==-1) prompts[idx] = {...prompts[idx], title, body, tags};
+    const idx = prompts.findIndex(p => p.id === editId);
+    if (idx !== -1) prompts[idx] = { ...prompts[idx], title, body, tags };
   } else {
     prompts.unshift({ id: Date.now().toString(), title, body, tags, created: Date.now() });
   }
-
-  closeModal();
-  renderAll();
-  await persistSave();
+  closeModal(); renderAll(); await persistSave();
 }
 
-// ===== TOAST =====
 let toastTimer;
-function showToast(msg, type='success') {
+function showToast(msg, type = 'success') {
   const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.className = 'toast ' + type + ' show';
+  el.textContent = msg; el.className = 'toast ' + type + ' show';
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
 }
 
-// ===== HELPERS =====
 function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function escAttr(s) { return String(s).replace(/'/g,"\\'"); }
 function highlight(text, q) {
   if (!q) return escHtml(text);
-  const re = new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
-  return escHtml(text).replace(re,'<mark>$1</mark>');
+  return escHtml(text).replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')','gi'), '<mark>$1</mark>');
 }
 
-// ===== SAMPLES =====
 function loadSamples() {
   if (prompts.length > 0) return;
   prompts = [
@@ -681,13 +796,11 @@ function loadSamples() {
   ];
 }
 
-// ===== KEYBOARD =====
 document.addEventListener('keydown', e => {
-  if (e.key==='Escape') closeModal();
-  if ((e.metaKey||e.ctrlKey) && e.key==='k') { e.preventDefault(); document.getElementById('searchInput').focus(); }
+  if (e.key === 'Escape') closeModal();
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); document.getElementById('searchInput').focus(); }
 });
 
-// ===== START =====
 init();
 </script>
 </body>
