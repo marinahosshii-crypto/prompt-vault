@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Vault</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e0f;
+    --surface: #161618;
+    --surface2: #1e1e21;
+    --border: #2a2a2e;
+    --border2: #383840;
+    --text: #f0efe8;
+    --muted: #6e6e7a;
+    --accent: #c8f264;
+    --accent-dim: #a8d44e;
+    --accent-bg: rgba(200,242,100,0.07);
+    --accent-border: rgba(200,242,100,0.2);
+    --red: #ff6b6b;
+    --blue: #6eb5ff;
+    --purple: #c084fc;
+    --orange: #ffb347;
+    --teal: #5efce8;
+    --pink: #ff8fa3;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  header {
+    padding: 1.25rem 2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    position: sticky;
+    top: 0;
+    background: rgba(14,14,15,0.92);
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+
+  .logo { display: flex; align-items: baseline; gap: 10px; }
+  .logo h1 { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; }
+  .logo .badge { font-size: 0.62rem; background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-border); padding: 2px 8px; border-radius: 20px; letter-spacing: 0.08em; }
+
+  .header-right { display: flex; align-items: center; gap: 10px; }
+
+  .sync-status {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.72rem; color: var(--muted);
+    padding: 5px 10px; border-radius: 20px;
+    border: 1px solid var(--border);
+    cursor: pointer; transition: all 0.15s;
+  }
+  .sync-status:hover { border-color: var(--border2); color: var(--text); }
+  .sync-status .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+  .sync-status.connected .dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .sync-status.syncing .dot { background: var(--orange); animation: blink 0.8s ease infinite; }
+  .sync-status.error .dot { background: var(--red); }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .count-badge { font-size: 0.72rem; color: var(--muted); }
+
+  .btn-add {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--accent); color: #0e0e0f;
+    border: none; border-radius: var(--radius-sm);
+    padding: 7px 14px;
+    font-family: var(--font-display); font-size: 0.8rem; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-add:hover { background: var(--accent-dim); transform: translateY(-1px); }
+
+  /* LAYOUT */
+  .container { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 65px); }
+
+  /* SIDEBAR */
+  aside {
+    padding: 1.25rem 1rem;
+    border-right: 1px solid var(--border);
+    position: sticky; top: 65px;
+    height: calc(100vh - 65px); overflow-y: auto;
+  }
+
+  .sidebar-label { font-size: 0.62rem; letter-spacing: 0.12em; color: var(--muted); font-family: var(--font-display); font-weight: 600; text-transform: uppercase; margin-bottom: 0.6rem; padding-left: 2px; }
+  .sidebar-section { margin-bottom: 1.75rem; }
+
+  .tag-list { display: flex; flex-direction: column; gap: 2px; }
+  .tag-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 8px; border-radius: var(--radius-sm); cursor: pointer;
+    font-size: 0.78rem; color: var(--muted); border: 1px solid transparent;
+    transition: all 0.12s;
+  }
+  .tag-item:hover { background: var(--surface2); color: var(--text); }
+  .tag-item.active { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-border); }
+  .tag-item .tag-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-right: 7px; }
+  .tag-item .tag-name { flex: 1; }
+  .tag-item .tag-count { font-size: 0.65rem; color: var(--muted); }
+
+  /* MAIN */
+  main { display: flex; flex-direction: column; }
+
+  .toolbar {
+    padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+
+  .search-wrap { flex: 1; min-width: 180px; position: relative; }
+  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 0.85rem; pointer-events: none; }
+  .search-input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--text); font-family: var(--font-mono);
+    font-size: 0.81rem; padding: 8px 10px 8px 32px; outline: none; transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--muted); }
+
+  .sort-select {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); color: var(--muted);
+    font-family: var(--font-mono); font-size: 0.76rem; padding: 8px 10px; outline: none; cursor: pointer;
+  }
+
+  /* GRID */
+  .grid { padding: 1.25rem 1.5rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-content: start; flex: 1; }
+
+  /* CARD */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1rem 1.1rem;
+    display: flex; flex-direction: column; gap: 9px;
+    transition: border-color 0.15s, transform 0.15s;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  .card:hover { border-color: var(--border2); transform: translateY(-2px); }
+
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .card-title { font-family: var(--font-display); font-size: 0.88rem; font-weight: 600; color: var(--text); flex: 1; line-height: 1.3; }
+
+  .card-menu { display: flex; gap: 3px; opacity: 0; transition: opacity 0.15s; flex-shrink: 0; }
+  .card:hover .card-menu { opacity: 1; }
+
+  .icon-btn {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 5px;
+    color: var(--muted); cursor: pointer; padding: 3px 7px; font-size: 0.72rem;
+    transition: all 0.12s; display: flex; align-items: center;
+  }
+  .icon-btn:hover { background: var(--border); color: var(--text); }
+  .icon-btn.copy-btn:hover { background: var(--accent-bg); color: var(--accent); border-color: var(--accent-border); }
+  .icon-btn.del-btn:hover { background: rgba(255,107,107,0.1); color: var(--red); border-color: rgba(255,107,107,0.3); }
+
+  .card-body { font-size: 0.76rem; color: var(--muted); line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; word-break: break-word; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .card-tags { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; }
+  .tag-pill { font-size: 0.63rem; padding: 2px 7px; border-radius: 20px; border: 1px solid; cursor: pointer; transition: opacity 0.12s; }
+  .tag-pill:hover { opacity: 0.7; }
+  .card-date { font-size: 0.63rem; color: var(--muted); flex-shrink: 0; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(10px);
+    font-family: var(--font-display); font-size: 0.8rem; font-weight: 600;
+    padding: 9px 18px; border-radius: 30px; opacity: 0;
+    transition: all 0.25s ease; pointer-events: none; z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.success { background: var(--accent); color: #0e0e0f; }
+  .toast.fail { background: var(--red); color: #fff; }
+
+  /* EMPTY */
+  .empty { grid-column: 1/-1; text-align: center; padding: 4rem 2rem; color: var(--muted); }
+  .empty-icon { font-size: 2rem; margin-bottom: 1rem; }
+
+  /* MODAL */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface); border: 1px solid var(--border2); border-radius: 14px;
+    padding: 1.5rem; width: 100%; max-width: 520px; margin: 1rem;
+    display: flex; flex-direction: column; gap: 1rem;
+    animation: slideUp 0.2s ease;
+  }
+  @keyframes slideUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+  .modal h2 { font-family: var(--font-display); font-size: 1rem; font-weight: 600; }
+
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-label { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.06em; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; }
+  .form-input, .form-textarea {
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    color: var(--text); font-family: var(--font-mono); font-size: 0.81rem;
+    padding: 9px 11px; outline: none; transition: border-color 0.15s; width: 100%; resize: vertical;
+  }
+  .form-input:focus, .form-textarea:focus { border-color: var(--accent); }
+  .form-textarea { min-height: 110px; }
+  .form-actions { display: flex; gap: 8px; justify-content: flex-end; padding-top: 2px; }
+
+  .btn-cancel { background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--muted); font-family: var(--font-display); font-size: 0.8rem; font-weight: 600; padding: 7px 14px; cursor: pointer; transition: all 0.12s; }
+  .btn-cancel:hover { border-color: var(--border2); color: var(--text); }
+  .btn-save { background: var(--accent); color: #0e0e0f; border: none; border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 0.8rem; font-weight: 700; padding: 7px 18px; cursor: pointer; transition: all 0.12s; }
+  .btn-save:hover { background: var(--accent-dim); }
+
+  /* SETUP PANEL */
+  .setup-panel {
+    background: var(--surface); border: 1px solid var(--accent-border);
+    border-radius: var(--radius); padding: 1.5rem 1.75rem;
+    max-width: 600px; margin: 2rem auto; width: calc(100% - 3rem);
+  }
+  .setup-panel h2 { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; color: var(--accent); }
+  .setup-panel p { font-size: 0.8rem; color: var(--muted); line-height: 1.7; margin-bottom: 1.25rem; }
+  .steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 1.5rem; }
+  .step { display: flex; gap: 12px; align-items: flex-start; }
+  .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-bg); border: 1px solid var(--accent-border); color: var(--accent); font-size: 0.7rem; font-weight: 700; font-family: var(--font-display); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+  .step-text { font-size: 0.79rem; color: var(--muted); line-height: 1.6; flex: 1; }
+  .step-text a { color: var(--blue); text-decoration: none; border-bottom: 1px solid rgba(110,181,255,0.3); }
+  .step-text a:hover { border-color: var(--blue); }
+  .step-text code { background: var(--surface2); color: var(--orange); font-size: 0.75rem; padding: 1px 5px; border-radius: 3px; border: 1px solid var(--border); }
+  .token-row { display: flex; gap: 8px; }
+  .token-input { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-family: var(--font-mono); font-size: 0.8rem; padding: 9px 11px; outline: none; transition: border-color 0.15s; }
+  .token-input:focus { border-color: var(--accent); }
+  .token-input::placeholder { color: var(--muted); }
+  .btn-connect { background: var(--accent); color: #0e0e0f; border: none; border-radius: var(--radius-sm); font-family: var(--font-display); font-size: 0.8rem; font-weight: 700; padding: 9px 18px; cursor: pointer; transition: all 0.12s; white-space: nowrap; }
+  .btn-connect:hover { background: var(--accent-dim); }
+  .setup-note { font-size: 0.7rem; color: var(--muted); margin-top: 0.75rem; line-height: 1.6; }
+  .btn-skip { background: transparent; border: none; color: var(--muted); font-size: 0.75rem; font-family: var(--font-mono); cursor: pointer; text-decoration: underline; margin-top: 0.5rem; }
+  .btn-skip:hover { color: var(--text); }
+
+  mark { background: rgba(200,242,100,0.2); color: var(--accent); border-radius: 2px; padding: 0 1px; }
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  @media (max-width: 680px) {
+    header { padding: 1rem; }
+    .container { grid-template-columns: 1fr; }
+    aside { display: none; }
+    .grid { padding: 1rem; grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <h1>Prompt Vault</h1>
+    <span class="badge">GIST SYNC</span>
+  </div>
+  <div class="header-right">
+    <div class="sync-status" id="syncStatus" onclick="showSyncSettings()" title="同期設定">
+      <span class="dot"></span>
+      <span id="syncLabel">未接続</span>
+    </div>
+    <span class="count-badge" id="countBadge">— prompts</span>
+    <button class="btn-add" onclick="openModal()">＋ 追加</button>
+  </div>
+</header>
+
+<div id="appArea">
+  <div class="container">
+    <aside>
+      <div class="sidebar-section">
+        <div class="sidebar-label">フィルター</div>
+        <div class="tag-list" id="tagList"></div>
+      </div>
+    </aside>
+    <main>
+      <div class="toolbar">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input class="search-input" type="text" id="searchInput" placeholder="キーワードで検索... (⌘K)" oninput="renderCards()">
+        </div>
+        <select class="sort-select" id="sortSelect" onchange="renderCards()">
+          <option value="newest">新しい順</option>
+          <option value="oldest">古い順</option>
+          <option value="az">名前順</option>
+        </select>
+      </div>
+      <div class="grid" id="grid"></div>
+    </main>
+  </div>
+</div>
+
+<!-- SETUP PANEL -->
+<div id="setupArea" style="display:none">
+  <div class="setup-panel">
+    <h2>🔧 GitHub Gist と接続する</h2>
+    <p>一度設定するだけで、どの端末からでもプロンプトを同期できます。<br>GitHubの知識は不要です。下の手順に沿って進めてください。</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-text">
+          <a href="https://github.com/signup" target="_blank">github.com/signup</a> から無料アカウントを作成する（すでにある場合はスキップ）
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-text">
+          <a href="https://github.com/settings/tokens/new" target="_blank">こちらのページ</a>を開く。<br>
+          ・「Note」欄に <code>prompt-vault</code> と入力<br>
+          ・「Expiration」を <code>No expiration</code> に変更<br>
+          ・「Select scopes」で <code>gist</code> にチェック<br>
+          ・一番下の「Generate token」をクリック
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-text">
+          表示されたトークン（<code>ghp_</code> で始まる文字列）をコピーして下に貼り付ける
+        </div>
+      </div>
+    </div>
+
+    <div class="token-row">
+      <input class="token-input" type="password" id="tokenInput" placeholder="ghp_xxxxxxxxxxxxxxxx を貼り付け" />
+      <button class="btn-connect" onclick="connectGist()">接続する</button>
+    </div>
+    <div class="setup-note">⚠️ トークンはこのブラウザだけに保存されます。GitHubには「gist」の権限のみ付与してください。</div>
+    <br>
+    <button class="btn-skip" onclick="skipSetup()">今はローカル保存で使う（後で設定できます）</button>
+  </div>
+</div>
+
+<!-- MODAL (追加・編集) -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <h2 id="modalTitle">プロンプトを追加</h2>
+    <div class="form-group">
+      <label class="form-label">タイトル</label>
+      <input class="form-input" id="fTitle" placeholder="例：ブログ記事の導入文を書く" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">プロンプト本文</label>
+      <textarea class="form-textarea" id="fBody" placeholder="プロンプトを入力..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">タグ（カンマ区切り）</label>
+      <input class="form-input" id="fTags" placeholder="例：ライティング, SEO, マーケ" />
+    </div>
+    <div class="form-actions">
+      <button class="btn-cancel" onclick="closeModal()">キャンセル</button>
+      <button class="btn-save" onclick="savePrompt()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== CONFIG =====
+const GIST_FILENAME = 'prompt-vault-data.json';
+
+// ===== STATE =====
+let prompts = [];
+let activeTag = 'all';
+let editId = null;
+let gistToken = localStorage.getItem('pv_token') || '';
+let gistId = localStorage.getItem('pv_gist_id') || '';
+let isSyncing = false;
+
+const TAG_COLORS = [
+  { bg:'rgba(110,181,255,0.12)', border:'rgba(110,181,255,0.3)', text:'#6eb5ff' },
+  { bg:'rgba(94,252,232,0.12)', border:'rgba(94,252,232,0.3)', text:'#5efce8' },
+  { bg:'rgba(192,132,252,0.12)', border:'rgba(192,132,252,0.3)', text:'#c084fc' },
+  { bg:'rgba(255,179,71,0.12)', border:'rgba(255,179,71,0.3)', text:'#ffb347' },
+  { bg:'rgba(255,143,163,0.12)', border:'rgba(255,143,163,0.3)', text:'#ff8fa3' },
+  { bg:'rgba(200,242,100,0.12)', border:'rgba(200,242,100,0.2)', text:'#c8f264' },
+];
+const tagColorMap = {};
+let colorIdx = 0;
+
+function getTagColor(tag) {
+  if (!tagColorMap[tag]) { tagColorMap[tag] = TAG_COLORS[colorIdx++ % TAG_COLORS.length]; }
+  return tagColorMap[tag];
+}
+
+// ===== INIT =====
+async function init() {
+  if (gistToken) {
+    showApp();
+    await loadFromGist();
+  } else {
+    const local = localStorage.getItem('pv_local');
+    if (local) {
+      prompts = JSON.parse(local);
+      showApp();
+      renderAll();
+    } else {
+      showSetup();
+    }
+  }
+}
+
+function showApp() {
+  document.getElementById('appArea').style.display = '';
+  document.getElementById('setupArea').style.display = 'none';
+}
+
+function showSetup() {
+  document.getElementById('appArea').style.display = 'none';
+  document.getElementById('setupArea').style.display = '';
+}
+
+function showSyncSettings() {
+  if (!gistToken) { showSetup(); } else {
+    if (confirm('GitHub Gist の接続を解除してローカル保存に切り替えますか？')) {
+      localStorage.removeItem('pv_token');
+      localStorage.removeItem('pv_gist_id');
+      gistToken = ''; gistId = '';
+      setSyncStatus('none');
+      showToast('接続を解除しました', 'fail');
+    }
+  }
+}
+
+function skipSetup() {
+  loadSamples();
+  showApp();
+  renderAll();
+}
+
+// ===== SYNC STATUS =====
+function setSyncStatus(state, label) {
+  const el = document.getElementById('syncStatus');
+  const lbl = document.getElementById('syncLabel');
+  el.className = 'sync-status ' + state;
+  const labels = { connected:'同期済み', syncing:'同期中...', error:'同期エラー', none:'ローカル保存' };
+  lbl.textContent = label || labels[state] || '未接続';
+}
+
+// ===== GIST API =====
+async function gistFetch(method, path, body) {
+  const res = await fetch('https://api.github.com' + path, {
+    method,
+    headers: { 'Authorization': 'token ' + gistToken, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (!res.ok) throw new Error('GitHub API error: ' + res.status);
+  return res.json();
+}
+
+async function connectGist() {
+  const token = document.getElementById('tokenInput').value.trim();
+  if (!token) { alert('トークンを入力してください'); return; }
+  gistToken = token;
+  localStorage.setItem('pv_token', token);
+  showApp();
+  await loadFromGist();
+}
+
+async function loadFromGist() {
+  setSyncStatus('syncing');
+  try {
+    const gists = await gistFetch('GET', '/gists');
+    const found = gists.find(g => g.files && g.files[GIST_FILENAME]);
+
+    if (found) {
+      gistId = found.id;
+      localStorage.setItem('pv_gist_id', gistId);
+      const detail = await gistFetch('GET', '/gists/' + gistId);
+      const content = detail.files[GIST_FILENAME].content;
+      prompts = JSON.parse(content);
+    } else {
+      // 新規Gistを作成
+      loadSamples();
+      const created = await gistFetch('POST', '/gists', {
+        description: 'Prompt Vault データ',
+        public: false,
+        files: { [GIST_FILENAME]: { content: JSON.stringify(prompts) } }
+      });
+      gistId = created.id;
+      localStorage.setItem('pv_gist_id', gistId);
+    }
+
+    setSyncStatus('connected');
+    renderAll();
+    showToast('Gistと接続しました ✓', 'success');
+  } catch(e) {
+    setSyncStatus('error', 'エラー');
+    showToast('接続失敗：トークンを確認してください', 'fail');
+    console.error(e);
+  }
+}
+
+async function saveToGist() {
+  if (!gistToken || !gistId) {
+    localStorage.setItem('pv_local', JSON.stringify(prompts));
+    return;
+  }
+  setSyncStatus('syncing');
+  try {
+    await gistFetch('PATCH', '/gists/' + gistId, {
+      files: { [GIST_FILENAME]: { content: JSON.stringify(prompts) } }
+    });
+    setSyncStatus('connected');
+  } catch(e) {
+    setSyncStatus('error', '保存失敗');
+    showToast('保存に失敗しました', 'fail');
+  }
+}
+
+// ===== LOCAL FALLBACK =====
+function saveLocal() {
+  localStorage.setItem('pv_local', JSON.stringify(prompts));
+}
+
+async function persistSave() {
+  if (gistToken) { await saveToGist(); } else { saveLocal(); }
+}
+
+// ===== RENDER =====
+function renderAll() { renderSidebar(); renderCards(); }
+
+function renderSidebar() {
+  const tagMap = {};
+  prompts.forEach(p => p.tags.forEach(t => { tagMap[t] = (tagMap[t]||0)+1; }));
+  let html = `<div class="tag-item ${activeTag==='all'?'active':''}" onclick="filterTag('all')">
+    <span class="tag-dot" style="background:#6e6e7a"></span>
+    <span class="tag-name">すべて</span>
+    <span class="tag-count">${prompts.length}</span>
+  </div>`;
+  Object.entries(tagMap).sort().forEach(([tag, count]) => {
+    const c = getTagColor(tag);
+    html += `<div class="tag-item ${activeTag===tag?'active':''}" onclick="filterTag('${escAttr(tag)}')">
+      <span class="tag-dot" style="background:${c.text}"></span>
+      <span class="tag-name">${escHtml(tag)}</span>
+      <span class="tag-count">${count}</span>
+    </div>`;
+  });
+  document.getElementById('tagList').innerHTML = html;
+  document.getElementById('countBadge').textContent = prompts.length + ' prompts';
+}
+
+function renderCards() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const sort = document.getElementById('sortSelect').value;
+  let list = prompts.filter(p => {
+    const matchTag = activeTag==='all' || p.tags.includes(activeTag);
+    const matchQ = !q || p.title.toLowerCase().includes(q) || p.body.toLowerCase().includes(q) || p.tags.some(t=>t.toLowerCase().includes(q));
+    return matchTag && matchQ;
+  });
+  if (sort==='newest') list.sort((a,b)=>b.created-a.created);
+  else if (sort==='oldest') list.sort((a,b)=>a.created-b.created);
+  else list.sort((a,b)=>a.title.localeCompare(b.title,'ja'));
+
+  if (!list.length) {
+    document.getElementById('grid').innerHTML = `<div class="empty"><div class="empty-icon">◌</div><p>プロンプトが見つかりません</p></div>`;
+    return;
+  }
+
+  document.getElementById('grid').innerHTML = list.map(p => {
+    const pills = p.tags.map(t => {
+      const c = getTagColor(t);
+      return `<span class="tag-pill" style="background:${c.bg};border-color:${c.border};color:${c.text}" onclick="filterTag('${escAttr(t)}')">${escHtml(t)}</span>`;
+    }).join('');
+    const date = new Date(p.created).toLocaleDateString('ja-JP',{month:'short',day:'numeric'});
+    return `<div class="card">
+      <div class="card-top">
+        <div class="card-title">${highlight(p.title, q)}</div>
+        <div class="card-menu">
+          <button class="icon-btn copy-btn" onclick="copyPrompt('${p.id}')" title="コピー">⎘</button>
+          <button class="icon-btn" onclick="editPrompt('${p.id}')" title="編集">✎</button>
+          <button class="icon-btn del-btn" onclick="deletePrompt('${p.id}')" title="削除">✕</button>
+        </div>
+      </div>
+      <div class="card-body">${highlight(p.body, q)}</div>
+      <div class="card-footer">
+        <div class="card-tags">${pills}</div>
+        <div class="card-date">${date}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===== ACTIONS =====
+function filterTag(tag) { activeTag = tag; renderAll(); }
+
+function copyPrompt(id) {
+  const p = prompts.find(x=>x.id===id);
+  if (!p) return;
+  navigator.clipboard.writeText(p.body).then(() => showToast('コピーしました！', 'success'));
+}
+
+function deletePrompt(id) {
+  if (!confirm('このプロンプトを削除しますか？')) return;
+  prompts = prompts.filter(p=>p.id!==id);
+  persistSave();
+  renderAll();
+}
+
+function editPrompt(id) {
+  const p = prompts.find(x=>x.id===id);
+  if (!p) return;
+  editId = id;
+  document.getElementById('modalTitle').textContent = 'プロンプトを編集';
+  document.getElementById('fTitle').value = p.title;
+  document.getElementById('fBody').value = p.body;
+  document.getElementById('fTags').value = p.tags.join(', ');
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function openModal() {
+  editId = null;
+  document.getElementById('modalTitle').textContent = 'プロンプトを追加';
+  document.getElementById('fTitle').value = '';
+  document.getElementById('fBody').value = '';
+  document.getElementById('fTags').value = '';
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('fTitle').focus(), 50);
+}
+
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function closeModalOutside(e) { if (e.target===document.getElementById('modalOverlay')) closeModal(); }
+
+async function savePrompt() {
+  const title = document.getElementById('fTitle').value.trim();
+  const body = document.getElementById('fBody').value.trim();
+  const tags = document.getElementById('fTags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  if (!title || !body) { alert('タイトルと本文を入力してください'); return; }
+
+  if (editId) {
+    const idx = prompts.findIndex(p=>p.id===editId);
+    if (idx!==-1) prompts[idx] = {...prompts[idx], title, body, tags};
+  } else {
+    prompts.unshift({ id: Date.now().toString(), title, body, tags, created: Date.now() });
+  }
+
+  closeModal();
+  renderAll();
+  await persistSave();
+}
+
+// ===== TOAST =====
+let toastTimer;
+function showToast(msg, type='success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast ' + type + ' show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ===== HELPERS =====
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escAttr(s) { return String(s).replace(/'/g,"\\'"); }
+function highlight(text, q) {
+  if (!q) return escHtml(text);
+  const re = new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
+  return escHtml(text).replace(re,'<mark>$1</mark>');
+}
+
+// ===== SAMPLES =====
+function loadSamples() {
+  if (prompts.length > 0) return;
+  prompts = [
+    { id:'s1', title:'ブログ記事の導入文', body:'以下のテーマについて、読者を引き込む導入文を200字程度で書いてください。\n\nテーマ：[テーマを入力]\n\n書き出しは問いかけか驚きの事実から始めてください。', tags:['ライティング','ブログ'], created: Date.now()-1000 },
+    { id:'s2', title:'コードレビューコメント', body:'以下のコードをレビューしてください。\n\n```\n[コードを貼り付け]\n```\n\nバグ、パフォーマンス問題、可読性、セキュリティの観点で指摘してください。', tags:['開発','コード'], created: Date.now()-2000 },
+    { id:'s3', title:'メール文を丁寧に言い換え', body:'以下のメール文を、丁寧でプロフェッショナルな表現に書き直してください。\n\n元の文：\n[メール本文を入力]', tags:['ライティング','ビジネス'], created: Date.now()-3000 },
+    { id:'s4', title:'アイデアブレスト10個', body:'「[テーマ]」についてユニークなアイデアを10個ブレインストーミングしてください。\n・実現可能性は問いません\n・各アイデアに一行の説明を付けてください', tags:['アイデア'], created: Date.now()-4000 },
+    { id:'s5', title:'議事録の要約', body:'以下の会議の議事録を要約してください。\n\n[議事録を貼り付け]\n\n出力形式：\n・決定事項\n・アクションアイテム（担当者・期限付き）\n・次回の確認事項', tags:['ビジネス','要約'], created: Date.now()-5000 },
+  ];
+}
+
+// ===== KEYBOARD =====
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') closeModal();
+  if ((e.metaKey||e.ctrlKey) && e.key==='k') { e.preventDefault(); document.getElementById('searchInput').focus(); }
+});
+
+// ===== START =====
+init();
+</script>
+</body>
+</html>
